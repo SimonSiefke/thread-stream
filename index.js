@@ -95,7 +95,7 @@ function createWorker (stream, opts) {
 
   worker.on('message', onWorkerMessage)
   worker.on('exit', onWorkerExit)
-  registry.register(stream, worker)
+  registry.register(stream, worker, stream)
 
   return worker
 }
