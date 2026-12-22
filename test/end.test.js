@@ -66,6 +66,42 @@ test('end keeps the stream alive until close', { skip: typeof global.gc !== 'fun
   }, 5000)
 })
 
+test('stream can be garbage collected after close', { skip: typeof global.gc !== 'function' }, function (t, done) {
+  const dest = file()
+  let streamRef
+
+  function setup () {
+    const stream = new ThreadStream({
+      filename: join(__dirname, 'to-file.js'),
+      workerData: { dest },
+      sync: true
+    })
+    streamRef = new WeakRef(stream)
+    stream.on('close', onClose)
+    assert.ok(stream.write('hello world\n'))
+    stream.end()
+  }
+
+  let gcTimer
+  const timeout = setTimeout(() => {
+    clearInterval(gcTimer)
+    assert.fail('stream was not collected after close')
+  }, 5000)
+
+  function onClose () {
+    gcTimer = setInterval(() => {
+      global.gc()
+      if (streamRef.deref() === undefined) {
+        clearInterval(gcTimer)
+        clearTimeout(timeout)
+        done()
+      }
+    }, 10)
+  }
+
+  setup()
+})
+
 test('synchronous _final support', function (t, done) {
   const dest = file()
   const stream = new ThreadStream({
